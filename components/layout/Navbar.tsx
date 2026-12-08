@@ -477,11 +477,17 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center space-x-5 text-muted">
+            <Link href="/showroom" className="hover:text-charcoal transition-colors font-semibold text-charcoal">
+              3D Showroom
+            </Link>
+            <Link href="/setup" className="hover:text-charcoal transition-colors">
+              Desk Setup
+            </Link>
+            <Link href="/atelier" className="hover:text-charcoal transition-colors">
+              Atelier
+            </Link>
             <Link href="/products?sort=newest" className="hover:text-charcoal transition-colors">
               New Arrivals
-            </Link>
-            <Link href="/products?featured=true" className="hover:text-charcoal transition-colors">
-              Best Sellers
             </Link>
             <span className="text-borderNeutral">|</span>
             <button

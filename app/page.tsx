@@ -2,9 +2,21 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { categories } from "@/lib/data/mock-categories";
 import ProductCard from "@/components/products/ProductCard";
 import { useMarketplace } from "@/lib/store/marketplace-context";
+
+const Hero3DStage = dynamic(() => import("@/components/three/Hero3DStage"), {
+  ssr: false,
+  loading: () => (
+    <img
+      src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1000&auto=format&fit=crop&q=80"
+      alt="Nexora Featured Studio Acoustic Device"
+      className="w-full h-full object-cover object-center"
+    />
+  ),
+});
 import { 
   ArrowRight, 
   Sparkles, 
@@ -91,15 +103,11 @@ export default function HomePage() {
             <div className="lg:col-span-5 relative">
               <div className="relative rounded-brand-xl overflow-hidden shadow-card border border-borderNeutral bg-white">
                 <div className="aspect-[4/5] w-full relative">
-                  <img
-                    src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1000&auto=format&fit=crop&q=80"
-                    alt="Nexora Featured Studio Acoustic Device"
-                    className="w-full h-full object-cover object-center"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1000&auto=format&fit=crop&q=80";
-                    }}
+                  <Hero3DStage
+                    fallbackImage="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1000&auto=format&fit=crop&q=80"
+                    fallbackAlt="Nexora Featured Studio Acoustic Device"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-transparent to-transparent pointer-events-none" />
                   
                   {/* Floating Product Callout Card on Image */}
                   <div className="absolute bottom-6 left-6 right-6 p-4 rounded-brand bg-white/95 backdrop-blur-md border border-white/40 shadow-dropdown flex items-center justify-between">

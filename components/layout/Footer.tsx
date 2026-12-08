@@ -155,6 +155,21 @@ export default function Footer() {
                   Shipping Addresses
                 </Link>
               </li>
+              <li>
+                <Link href="/showroom" className="hover:text-lime transition-colors">
+                  3D Flagship Showroom
+                </Link>
+              </li>
+              <li>
+                <Link href="/setup" className="hover:text-lime transition-colors">
+                  Shoppable 3D Desk Setup
+                </Link>
+              </li>
+              <li>
+                <Link href="/atelier" className="hover:text-lime transition-colors">
+                  Atelier Material Studio
+                </Link>
+              </li>
             </ul>
           </div>
 
