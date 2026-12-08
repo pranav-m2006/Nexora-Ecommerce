@@ -7,6 +7,8 @@ import { mockProducts, reviewsData } from "@/lib/data/mock-products";
 import { useMarketplace } from "@/lib/store/marketplace-context";
 import { formatPrice } from "@/lib/utils";
 import ProductCard from "@/components/products/ProductCard";
+import Product3DViewer from "@/components/products/Product3DViewer";
+import { getProductModelUrl } from "@/lib/data/product-models";
 import { 
   Star, 
   Heart, 
@@ -21,7 +23,9 @@ import {
   Plus,
   Share2,
   Clock,
-  Sparkles
+  Sparkles,
+  Box,
+  Image as ImageIcon
 } from "lucide-react";
 
 interface ProductDetailPageProps {
@@ -49,6 +53,8 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
   }
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [viewMode, setViewMode] = useState<"images" | "3d">("images");
+  const modelUrl = getProductModelUrl(product.slug, product.modelUrl);
   const [quantity, setQuantity] = useState(1);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -98,26 +104,81 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
       {/* 2. Main Product Hero (Gallery + Information) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14">
         
-        {/* Left: Image Gallery */}
+        {/* Left: Image Gallery & Interactive 360° 3D Viewer */}
         <div className="lg:col-span-7 space-y-4">
+          {/* View Mode Switcher (only shown if product has an individual 3D model) */}
+          {modelUrl && (
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center p-1 rounded-full bg-ivory-200 border border-borderNeutral">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("images")}
+                  className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                    viewMode === "images"
+                      ? "bg-white text-charcoal shadow-2xs"
+                      : "text-muted hover:text-charcoal"
+                  }`}
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Photos</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("3d")}
+                  className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                    viewMode === "3d"
+                      ? "bg-charcoal text-lime shadow-2xs"
+                      : "text-muted hover:text-charcoal"
+                  }`}
+                >
+                  <Box className="w-3.5 h-3.5" />
+                  <span>360° 3D View</span>
+                </button>
+              </div>
+              <span className="text-[11px] font-medium text-muted hidden sm:inline">
+                {viewMode === "3d" ? "Interactive WebGL Studio" : `${product.images.length} High-Res Views`}
+              </span>
+            </div>
+          )}
+
           <div className="relative aspect-square w-full rounded-brand-xl overflow-hidden bg-white border border-borderNeutral shadow-card">
-            <img
-              src={product.images[activeImageIndex] || product.thumbnail}
-              alt={product.name}
-              className="w-full h-full object-cover object-center"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80";
-              }}
-            />
-            {product.badge && (
-              <span className="absolute top-4 left-4 badge-lime font-bold text-xs shadow-2xs">
-                {product.badge}
-              </span>
-            )}
-            {product.discountPercent > 0 && (
-              <span className="absolute top-4 right-4 badge-dark font-bold text-xs">
-                Save {product.discountPercent}%
-              </span>
+            {viewMode === "3d" && modelUrl ? (
+              <Product3DViewer
+                modelUrl={modelUrl}
+                poster={product.thumbnail}
+                alt={product.name}
+              />
+            ) : (
+              <>
+                <img
+                  src={product.images[activeImageIndex] || product.thumbnail}
+                  alt={product.name}
+                  className="w-full h-full object-cover object-center transition-transform duration-500"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80";
+                  }}
+                />
+                {product.badge && (
+                  <span className="absolute top-4 left-4 badge-lime font-bold text-xs shadow-2xs">
+                    {product.badge}
+                  </span>
+                )}
+                {product.discountPercent > 0 && (
+                  <span className="absolute top-4 right-4 badge-dark font-bold text-xs">
+                    Save {product.discountPercent}%
+                  </span>
+                )}
+                {modelUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("3d")}
+                    className="absolute bottom-4 right-4 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-charcoal/90 hover:bg-charcoal text-white text-xs font-semibold backdrop-blur-md shadow-md transition-all hover:scale-105"
+                  >
+                    <Box className="w-3.5 h-3.5 text-lime" />
+                    <span>View in 3D</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
 
@@ -127,9 +188,12 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
               {product.images.map((img, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setActiveImageIndex(idx)}
+                  onClick={() => {
+                    setActiveImageIndex(idx);
+                    setViewMode("images");
+                  }}
                   className={`w-20 h-20 rounded-brand overflow-hidden border-2 transition-all shrink-0 bg-white ${
-                    activeImageIndex === idx ? "border-charcoal ring-1 ring-charcoal" : "border-borderNeutral opacity-70 hover:opacity-100"
+                    viewMode === "images" && activeImageIndex === idx ? "border-charcoal ring-1 ring-charcoal" : "border-borderNeutral opacity-70 hover:opacity-100"
                   }`}
                 >
                   <img 
@@ -142,6 +206,20 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                   />
                 </button>
               ))}
+              {modelUrl && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode("3d")}
+                  className={`w-20 h-20 rounded-brand overflow-hidden border-2 transition-all shrink-0 flex flex-col items-center justify-center gap-1 ${
+                    viewMode === "3d"
+                      ? "border-charcoal bg-charcoal text-lime ring-1 ring-charcoal"
+                      : "border-borderNeutral bg-ivory-100 text-charcoal hover:bg-ivory-200"
+                  }`}
+                >
+                  <Box className="w-5 h-5" />
+                  <span className="text-[10px] font-bold">3D View</span>
+                </button>
+              )}
             </div>
           )}
         </div>

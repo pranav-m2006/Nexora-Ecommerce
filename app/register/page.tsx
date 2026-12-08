@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMarketplace } from "@/lib/store/marketplace-context";
 import { 
   Eye, 
@@ -15,38 +14,63 @@ import {
   Sparkles, 
   CheckCircle2, 
   Truck, 
-  Award,
   Zap,
-  Gift
+  Gift,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 
+function getPasswordStrength(pw: string) {
+  if (!pw) return { score: 0, label: "", color: "bg-borderNeutral", textColor: "text-muted" };
+  let score = 0;
+  if (pw.length >= 6) score += 1;
+  if (pw.length >= 10) score += 1;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+  if (/[0-9]/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += 1;
+
+  if (score <= 1) return { score: 1, label: "Weak", color: "bg-rose-500", textColor: "text-rose-600" };
+  if (score === 2) return { score: 2, label: "Fair", color: "bg-amber-500", textColor: "text-amber-600" };
+  if (score === 3) return { score: 3, label: "Good", color: "bg-emerald-500", textColor: "text-emerald-600" };
+  return { score: 4, label: "Strong", color: "bg-emerald-600", textColor: "text-emerald-700" };
+}
+
 export default function RegisterPage() {
-  const router = useRouter();
   const { login, loginDemo } = useMarketplace();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [newsletterOptIn, setNewsletterOptIn] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  const strength = useMemo(() => getPasswordStrength(password), [password]);
+  const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSuccessMsg("");
 
-    if (!name.trim()) {
-      setError("Please provide your full legal name.");
+    if (name.trim().length < 2) {
+      setError("Please provide your full name (at least 2 characters).");
       return;
     }
-    if (!email || !email.includes("@")) {
+    if (!email.trim() || !email.includes("@")) {
       setError("Please provide a valid email address.");
       return;
     }
     if (password.length < 6) {
       setError("Password must contain at least 6 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match. Please verify both password fields.");
       return;
     }
     if (!agreeTerms) {
@@ -71,10 +95,11 @@ export default function RegisterPage() {
         throw new Error(data.error || "Registration failed");
       }
 
-      login(email, name);
+      setSuccessMsg("Account created successfully! Redirecting to your NEXORA dashboard...");
+      login(email.trim(), name.trim());
       setTimeout(() => {
         window.location.href = "/account";
-      }, 150);
+      }, 300);
     } catch (err: any) {
       setError(err.message || "Registration failed. Please try again.");
       setLoading(false);
@@ -82,22 +107,24 @@ export default function RegisterPage() {
   };
 
   const handleQuickDemoLogin = async () => {
+    setError("");
     setLoading(true);
     try {
       await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: "alex.rivera@example.com", password: "password123" }),
+        body: JSON.stringify({ email: "alex.rivera@example.com", password: "password123", rememberMe: true }),
       }).catch(() => {});
+      setSuccessMsg("Demo session active. Redirecting...");
       loginDemo();
       setTimeout(() => {
         window.location.href = "/account";
-      }, 150);
+      }, 250);
     } catch {
       loginDemo();
       setTimeout(() => {
         window.location.href = "/account";
-      }, 150);
+      }, 250);
     }
   };
 
@@ -280,22 +307,31 @@ export default function RegisterPage() {
             </div>
 
             {error && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-600 font-medium">
-                {error}
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-600 font-medium flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{successMsg}</span>
               </div>
             )}
 
             {/* Registration Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
               
-              {/* Full Legal Name */}
+              {/* Full Name */}
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-charcoal block">Full Legal Name</label>
+                <label className="text-xs font-semibold text-charcoal block">Full Name</label>
                 <div className="relative">
                   <User className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
                   <input
                     type="text"
                     required
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Jordan Hayes"
@@ -312,6 +348,7 @@ export default function RegisterPage() {
                   <input
                     type="email"
                     required
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="jordan.hayes@example.com"
@@ -320,14 +357,22 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Choose Password */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-charcoal block">Choose Password</label>
+              {/* Password & Strength Indicator */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-charcoal block">Password</label>
+                  {password.length > 0 && (
+                    <span className={`text-[11px] font-bold ${strength.textColor}`}>
+                      {strength.label}
+                    </span>
+                  )}
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
                   <input
                     type={showPassword ? "text" : "password"}
                     required
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
@@ -337,9 +382,64 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-2.5 text-muted hover:text-charcoal"
-                    aria-label="Toggle password visibility"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                {/* 4-bar visual strength meter */}
+                {password.length > 0 && (
+                  <div className="space-y-1 pt-0.5">
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[1, 2, 3, 4].map((level) => (
+                        <div
+                          key={level}
+                          className={`h-1 rounded-full transition-colors duration-200 ${
+                            strength.score >= level ? strength.color : "bg-borderNeutral"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-muted">
+                      Use 10+ characters with uppercase, lowercase, and numbers for maximum security.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Confirm Password */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-charcoal block">Confirm Password</label>
+                  {confirmPassword.length > 0 && (
+                    <span className={`text-[10px] font-semibold ${passwordsMatch ? "text-emerald-600" : "text-rose-600"}`}>
+                      {passwordsMatch ? "Passwords match" : "Does not match"}
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className={`w-full bg-ivory-50 border text-xs text-charcoal rounded-lg pl-10 pr-10 py-2.5 outline-none focus:bg-white transition-all ${
+                      confirmPassword.length > 0 && !passwordsMatch
+                        ? "border-rose-400 focus:border-rose-500"
+                        : "border-borderNeutral focus:border-charcoal"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-2.5 text-muted hover:text-charcoal"
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
@@ -354,7 +454,7 @@ export default function RegisterPage() {
                     className="mt-0.5 rounded border-borderNeutral text-charcoal accent-charcoal"
                   />
                   <span>
-                    I agree to the <a href="#" className="underline text-charcoal font-medium">NEXORA Terms of Commerce</a> and <a href="#" className="underline text-charcoal font-medium">Privacy Protocol</a>.
+                    I agree to the NEXORA Terms of Commerce and Privacy Protocol.
                   </span>
                 </label>
 
@@ -377,8 +477,17 @@ export default function RegisterPage() {
                 disabled={loading}
                 className="w-full btn-primary py-3 text-xs flex items-center justify-center gap-2 mt-2 shadow-2xs font-bold"
               >
-                <span>{loading ? "Creating Member Profile..." : "Create Free NEXORA Account"}</span>
-                <ArrowRight className="w-4 h-4 text-lime" />
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-lime" />
+                    <span>Creating Member Profile...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Create Account</span>
+                    <ArrowRight className="w-4 h-4 text-lime" />
+                  </>
+                )}
               </button>
 
             </form>

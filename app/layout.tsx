@@ -9,7 +9,8 @@ import CompareFloatingBar from "@/components/products/CompareFloatingBar";
 
 export const metadata: Metadata = {
   title: "NEXORA | The Future of Shopping",
-  description: "A premium multi-category e-commerce marketplace featuring titanium smartphones, spatial airpods, GaN power banks, architectural dresses, and Scandinavian interiors.",
+  description:
+    "NEXORA is your destination for modern technology and lifestyle essentials. Discover thoughtfully selected products, premium quality, and a seamless shopping experience — all in one place.",
 };
 
 export default function RootLayout({
@@ -19,7 +20,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-ivory text-charcoal selection:bg-lime selection:text-charcoal">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen flex flex-col bg-ivory text-charcoal font-sans selection:bg-lime selection:text-charcoal">
         <MarketplaceProvider>
           <Navbar />
           <main className="flex-1">

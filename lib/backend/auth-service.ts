@@ -134,13 +134,16 @@ export async function requireAdmin(request?: Request): Promise<DbUser> {
   return user;
 }
 
-export async function setSessionCookie(user: DbUser) {
-  const token = signSessionToken({
-    userId: user.id,
-    email: user.email,
-    role: user.role,
-    name: user.fullName,
-  });
+export async function setSessionCookie(user: DbUser, expiresInHours = 72) {
+  const token = signSessionToken(
+    {
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.fullName,
+    },
+    expiresInHours
+  );
 
   const cookieStore = cookies();
   cookieStore.set(COOKIE_NAME, token, {
@@ -148,7 +151,7 @@ export async function setSessionCookie(user: DbUser) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 72 * 3600, // 3 days
+    maxAge: expiresInHours * 3600,
   });
 
   return token;

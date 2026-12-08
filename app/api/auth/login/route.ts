@@ -17,6 +17,8 @@ export async function POST(request: Request) {
     }
 
     const { email, password } = validated.data;
+    const rememberMe = Boolean(body?.rememberMe);
+    const expiresInHours = rememberMe ? 24 * 30 : 24;
     const user = await userRepo.getByEmail(email);
 
     if (!user) {
@@ -37,7 +39,7 @@ export async function POST(request: Request) {
               role: "customer",
               createdAt: authData.user.created_at,
             };
-            const token = await setSessionCookie(verifiedUser);
+            const token = await setSessionCookie(verifiedUser, expiresInHours);
             return NextResponse.json({
               success: true,
               user: {
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
           email.includes("admin") ? "usr-admin-1" : "usr-901"
         );
         if (fallbackUser) {
-          const token = await setSessionCookie(fallbackUser);
+          const token = await setSessionCookie(fallbackUser, expiresInHours);
           return NextResponse.json({
             success: true,
             user: {
@@ -82,7 +84,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Verify password if hash exists
+    // Verify password if local hash exists, otherwise verify via Supabase Auth for UUID accounts
     if (user.passwordHash) {
       const hashedInput = hashPassword(password);
       if (hashedInput !== user.passwordHash) {
@@ -91,9 +93,20 @@ export async function POST(request: Request) {
           { status: 401 }
         );
       }
+    } else if (hasSupabaseConfig() && supabaseAdmin && user.id.length === 36) {
+      const { error: authErr } = await supabaseAdmin.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (authErr) {
+        return NextResponse.json(
+          { error: "Invalid email or password credentials." },
+          { status: 401 }
+        );
+      }
     }
 
-    const token = await setSessionCookie(user);
+    const token = await setSessionCookie(user, expiresInHours);
 
     return NextResponse.json({
       success: true,

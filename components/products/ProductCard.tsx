@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Product } from "@/lib/types";
 import { useMarketplace } from "@/lib/store/marketplace-context";
 import { formatPrice } from "@/lib/utils";
-import { Heart, Star, ShoppingBag, SlidersHorizontal, Check } from "lucide-react";
+import { getProductModelUrl } from "@/lib/data/product-models";
+import { Heart, Star, ShoppingBag, SlidersHorizontal, Check, Box } from "lucide-react";
 
 interface ProductCardProps {
   product: Product;
@@ -23,6 +24,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const isWishlisted = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
+  const has3D = Boolean(getProductModelUrl(product.slug, product.modelUrl));
 
   return (
     <div className="group relative bg-white rounded-brand-lg border border-borderNeutral hover:border-charcoal/30 hover:shadow-card transition-all duration-200 flex flex-col overflow-hidden">
@@ -51,6 +53,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           {product.discountPercent > 0 && (
             <span className="badge-dark text-[10px] font-bold">
               -{product.discountPercent}%
+            </span>
+          )}
+          {has3D && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/95 text-charcoal border border-borderNeutral shadow-2xs backdrop-blur-xs">
+              <Box className="w-3 h-3 text-charcoal" />
+              <span>3D</span>
             </span>
           )}
         </div>

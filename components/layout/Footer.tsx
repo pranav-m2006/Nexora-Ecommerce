@@ -65,7 +65,7 @@ export default function Footer() {
               <span className="text-xl font-extrabold tracking-tight text-white">NEXORA</span>
             </div>
             <p className="text-xs text-neutral-400 max-w-sm leading-relaxed mb-6">
-              A curated marketplace uniting architectural engineering, contemporary aesthetics, and sustainable manufacturing.
+              NEXORA is your destination for modern technology and lifestyle essentials. Discover thoughtfully selected products, premium quality, and a seamless shopping experience — all in one place.
             </p>
 
             <div className="max-w-sm">

@@ -40,10 +40,13 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          "Plus Jakarta Sans",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",
+          "sans-serif",
+        ],
+        heading: [
+          "Space Grotesk",
           "sans-serif",
         ],
       },

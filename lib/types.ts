@@ -31,6 +31,7 @@ export interface Product {
   specs: Record<string, string>;
   variants?: ProductVariant[];
   tags: string[];
+  modelUrl?: string;
 }
 
 export interface Category {

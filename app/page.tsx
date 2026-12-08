@@ -51,7 +51,7 @@ export default function HomePage() {
               </h1>
 
               <p className="text-base sm:text-lg text-muted max-w-xl leading-relaxed">
-                NEXORA curates world-class industrial acoustics, architectural garments, Nordic interiors, and bio-active wellness essentials through a unified modern marketplace.
+                NEXORA is your destination for modern technology and lifestyle essentials. Discover thoughtfully selected products, premium quality, and a seamless shopping experience — all in one place.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-4">

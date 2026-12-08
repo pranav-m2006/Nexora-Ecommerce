@@ -1,42 +1,58 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMarketplace } from "@/lib/store/marketplace-context";
 import { 
   Eye, 
   EyeOff, 
   ShieldCheck, 
   ArrowRight, 
+  ArrowLeft,
   Lock, 
   Mail, 
   Sparkles, 
   CheckCircle2, 
   Truck, 
-  Award, 
-  Zap,
-  Smartphone,
-  Headphones,
-  Home
+  Award,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const { login, loginDemo, user } = useMarketplace();
+  const { login, loginDemo } = useMarketplace();
 
-  const [email, setEmail] = useState("alex.rivera@example.com");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  // Forgot password state
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState("");
+  const [resetSuccess, setResetSuccess] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const remembered = localStorage.getItem("nexora_remember_email");
+      if (remembered) {
+        setEmail(remembered);
+        setResetEmail(remembered);
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSuccessMsg("");
 
-    if (!email || !email.includes("@")) {
+    if (!email.trim() || !email.includes("@")) {
       setError("Please provide a valid email address.");
       return;
     }
@@ -50,40 +66,80 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password, rememberMe }),
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Login failed");
+        throw new Error(data.error || "Invalid email or password credentials.");
       }
 
-      login(email, data.user?.name);
+      if (typeof window !== "undefined") {
+        if (rememberMe) {
+          localStorage.setItem("nexora_remember_email", email.trim());
+        } else {
+          localStorage.removeItem("nexora_remember_email");
+        }
+      }
+
+      setSuccessMsg("Authenticated successfully. Redirecting to your account...");
+      login(email.trim(), data.user?.name);
       setTimeout(() => {
         window.location.href = "/account";
-      }, 150);
+      }, 300);
     } catch (err: any) {
       setError(err.message || "Invalid credentials.");
       setLoading(false);
     }
   };
 
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError("");
+    setResetSuccess("");
+
+    if (!resetEmail.trim() || !resetEmail.includes("@")) {
+      setResetError("Please enter a valid email address.");
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Unable to send password reset email.");
+      }
+      setResetSuccess(data.message || "Password reset instructions sent to your email.");
+    } catch (err: any) {
+      setResetError(err.message || "Failed to initiate password reset.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
   const handleQuickDemoLogin = async () => {
+    setError("");
     setLoading(true);
     try {
       await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: "alex.rivera@example.com", password: "password123" }),
+        body: JSON.stringify({ email: "alex.rivera@example.com", password: "password123", rememberMe: true }),
       }).catch(() => {});
+      setSuccessMsg("Demo session verified. Redirecting...");
       loginDemo();
       setTimeout(() => {
         window.location.href = "/account";
-      }, 150);
+      }, 250);
     } catch {
       loginDemo();
       setTimeout(() => {
         window.location.href = "/account";
-      }, 150);
+      }, 250);
     }
   };
 
@@ -247,126 +303,225 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div>
-              <h2 className="text-xl font-bold text-charcoal">
-                Welcome back to NEXORA
-              </h2>
-              <p className="text-xs text-muted mt-1">
-                Enter your credentials to access saved cart items, order archives, and verified shipping addresses.
-              </p>
-            </div>
+            {forgotMode ? (
+              <div className="space-y-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(false);
+                    setResetError("");
+                    setResetSuccess("");
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-charcoal transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to Sign In</span>
+                </button>
 
-            {/* 1-Click Instant Demo Login Button */}
-            <button
-              type="button"
-              onClick={handleQuickDemoLogin}
-              className="w-full p-3.5 rounded-xl bg-ivory-100 hover:bg-lime/20 border border-borderNeutral hover:border-lime text-charcoal text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-2xs group"
-            >
-              <Sparkles className="w-4 h-4 text-charcoal group-hover:rotate-12 transition-transform" />
-              <span>Instant 1-Click Demo Sign In (Alex Rivera)</span>
-            </button>
-
-            <div className="flex items-center gap-2">
-              <div className="h-px bg-borderNeutral flex-1" />
-              <span className="text-[10px] uppercase font-bold text-muted">Or continue with email</span>
-              <div className="h-px bg-borderNeutral flex-1" />
-            </div>
-
-            {error && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-600 font-medium">
-                {error}
-              </div>
-            )}
-
-            {/* Login Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              
-              {/* Email Address */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-charcoal block">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    className="w-full bg-ivory-50 border border-borderNeutral text-xs text-charcoal rounded-lg pl-10 pr-3 py-2.5 outline-none focus:bg-white focus:border-charcoal transition-all"
-                  />
+                <div>
+                  <h2 className="text-xl font-bold text-charcoal">
+                    Reset your password
+                  </h2>
+                  <p className="text-xs text-muted mt-1">
+                    Enter your registered email address and we will dispatch a secure Supabase password recovery link.
+                  </p>
                 </div>
-              </div>
 
-              {/* Password */}
-              <div className="space-y-1">
-                <div className="flex justify-between items-center text-xs">
-                  <label className="font-semibold text-charcoal">Password</label>
-                  <a
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert("Demo password reset instructions have been dispatched to your email.");
-                    }}
-                    className="text-muted hover:text-charcoal underline text-[11px]"
-                  >
-                    Forgot password?
-                  </a>
-                </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-ivory-50 border border-borderNeutral text-xs text-charcoal rounded-lg pl-10 pr-10 py-2.5 outline-none focus:bg-white focus:border-charcoal transition-all"
-                  />
+                {resetError && (
+                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{resetError}</span>
+                  </div>
+                )}
+
+                {resetSuccess && (
+                  <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{resetSuccess}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleForgotSubmit} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-charcoal block">
+                      Registered Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
+                      <input
+                        type="email"
+                        required
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="w-full bg-ivory-50 border border-borderNeutral text-xs text-charcoal rounded-lg pl-10 pr-3 py-2.5 outline-none focus:bg-white focus:border-charcoal transition-all"
+                      />
+                    </div>
+                  </div>
+
                   <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-muted hover:text-charcoal"
-                    aria-label="Toggle password visibility"
+                    type="submit"
+                    disabled={resetLoading}
+                    className="w-full btn-primary py-3 text-xs flex items-center justify-center gap-2 shadow-2xs font-bold"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {resetLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-lime" />
+                        <span>Sending Recovery Link...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Send Reset Instructions</span>
+                        <ArrowRight className="w-4 h-4 text-lime" />
+                      </>
+                    )}
                   </button>
+                </form>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <h2 className="text-xl font-bold text-charcoal">
+                    Welcome back to NEXORA
+                  </h2>
+                  <p className="text-xs text-muted mt-1">
+                    Enter your credentials to access saved cart items, order archives, and verified shipping addresses.
+                  </p>
                 </div>
-              </div>
 
-              {/* Remember Me */}
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none text-muted">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-borderNeutral accent-charcoal text-charcoal"
-                  />
-                  <span>Keep me signed in for 30 days</span>
-                </label>
-              </div>
+                {/* 1-Click Instant Demo Login Button */}
+                <button
+                  type="button"
+                  onClick={handleQuickDemoLogin}
+                  disabled={loading}
+                  className="w-full p-3.5 rounded-xl bg-ivory-100 hover:bg-lime/20 border border-borderNeutral hover:border-lime text-charcoal text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-2xs group disabled:opacity-60"
+                >
+                  <Sparkles className="w-4 h-4 text-charcoal group-hover:rotate-12 transition-transform" />
+                  <span>Instant 1-Click Demo Sign In (Alex Rivera)</span>
+                </button>
 
-              {/* Submit CTA */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full btn-primary py-3 text-xs flex items-center justify-center gap-2 mt-2 shadow-2xs font-bold"
-              >
-                <span>{loading ? "Verifying Credentials..." : "Sign In to NEXORA"}</span>
-                <ArrowRight className="w-4 h-4 text-lime" />
-              </button>
+                <div className="flex items-center gap-2">
+                  <div className="h-px bg-borderNeutral flex-1" />
+                  <span className="text-[10px] uppercase font-bold text-muted">Or continue with email</span>
+                  <div className="h-px bg-borderNeutral flex-1" />
+                </div>
 
-            </form>
+                {error && (
+                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-600 font-medium flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
 
-            {/* Switch to Register link */}
-            <div className="text-center pt-2 text-xs text-muted">
-              Don&apos;t have an account yet?{" "}
-              <Link href="/register" className="font-bold text-charcoal hover:underline">
-                Register as Member (Sign Up)
-              </Link>
-            </div>
+                {successMsg && (
+                  <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{successMsg}</span>
+                  </div>
+                )}
+
+                {/* Login Form */}
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  
+                  {/* Email Address */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-charcoal block">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
+                      <input
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="w-full bg-ivory-50 border border-borderNeutral text-xs text-charcoal rounded-lg pl-10 pr-3 py-2.5 outline-none focus:bg-white focus:border-charcoal transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Password */}
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center text-xs">
+                      <label className="font-semibold text-charcoal">Password</label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResetEmail(email);
+                          setForgotMode(true);
+                        }}
+                        className="text-muted hover:text-charcoal underline text-[11px] font-medium"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-muted absolute left-3.5 top-3 pointer-events-none" />
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full bg-ivory-50 border border-borderNeutral text-xs text-charcoal rounded-lg pl-10 pr-10 py-2.5 outline-none focus:bg-white focus:border-charcoal transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-2.5 text-muted hover:text-charcoal"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Remember Me */}
+                  <div className="flex items-center justify-between text-xs pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer select-none text-muted">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="rounded border-borderNeutral accent-charcoal text-charcoal"
+                      />
+                      <span>Keep me signed in for 30 days</span>
+                    </label>
+                  </div>
+
+                  {/* Submit CTA */}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full btn-primary py-3 text-xs flex items-center justify-center gap-2 mt-2 shadow-2xs font-bold"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-lime" />
+                        <span>Verifying Credentials...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Sign In to NEXORA</span>
+                        <ArrowRight className="w-4 h-4 text-lime" />
+                      </>
+                    )}
+                  </button>
+
+                </form>
+
+                {/* Switch to Register link */}
+                <div className="text-center pt-2 text-xs text-muted">
+                  Don&apos;t have an account yet?{" "}
+                  <Link href="/register" className="font-bold text-charcoal hover:underline">
+                    Create an Account
+                  </Link>
+                </div>
+              </>
+            )}
 
           </div>
 
